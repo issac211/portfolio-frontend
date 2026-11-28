@@ -163,6 +163,8 @@ export function ProjectsTableSkeleton() {
           </div>
           {/* Order badge */}
           <Skeleton className="h-5 w-8 rounded-full" />
+          {/* Visibility pill */}
+          <Skeleton className="h-6 w-20 rounded-full" />
           {/* Action icons */}
           <div className="flex gap-2">
             <Skeleton className="h-7 w-7 rounded-md" />

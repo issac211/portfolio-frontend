@@ -8,6 +8,7 @@ export interface ProjectResponse {
   live_url: string | null;
   tags: string[] | null;
   display_order: number | null;
+  is_visible: boolean;
   image_url: string | null;
 }
 
@@ -20,6 +21,7 @@ export interface ProjectCreate {
   live_url?: string | null;
   tags?: string[] | null;
   display_order?: number | null;
+  is_visible?: boolean;
 }
 
 /** Partial update payload for `PATCH /projects/:id`. All fields optional. */
@@ -31,4 +33,5 @@ export interface ProjectUpdate {
   live_url?: string | null;
   tags?: string[] | null;
   display_order?: number | null;
+  is_visible?: boolean | null;
 }

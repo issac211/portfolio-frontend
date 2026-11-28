@@ -31,7 +31,7 @@ export function HomePage() {
     isLoading: isProjectsLoading,
     error: projectsError,
     refetch: refetchProjects,
-  } = useProjects();
+  } = useProjects({ visibleOnly: true });
 
   useSEO({
     title: "Home",

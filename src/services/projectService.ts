@@ -1,14 +1,35 @@
 import { apiRequest } from "./apiClient";
 import type { ProjectResponse, ProjectCreate, ProjectUpdate } from "../types/project";
 
-/** Fetches all projects. No auth required. */
-export async function getAllProjects(): Promise<ProjectResponse[]> {
-  return apiRequest<ProjectResponse[]>("/projects/");
+/** Query parameters supported by project read endpoints in `api-contract.json`. */
+export interface ProjectQueryOptions {
+  /** Maps to the `visible_only` query parameter for public filtering. */
+  visibleOnly?: boolean;
 }
 
-/** Fetches a single project by ID. No auth required. */
-export async function getProject(id: number): Promise<ProjectResponse> {
-  return apiRequest<ProjectResponse>(`/projects/${id}`);
+function buildProjectsQuery(options?: ProjectQueryOptions): string {
+  if (!options?.visibleOnly) return "";
+  const params = new URLSearchParams({ visible_only: "true" });
+  return `?${params.toString()}`;
+}
+
+/** Fetches all projects. Pass `{ visibleOnly: true }` for public views. No auth required. */
+export async function getAllProjects(
+  options?: ProjectQueryOptions
+): Promise<ProjectResponse[]> {
+  return apiRequest<ProjectResponse[]>(
+    `/projects/${buildProjectsQuery(options)}`
+  );
+}
+
+/** Fetches a single project by ID. Pass `{ visibleOnly: true }` for public views. No auth required. */
+export async function getProject(
+  id: number,
+  options?: ProjectQueryOptions
+): Promise<ProjectResponse> {
+  return apiRequest<ProjectResponse>(
+    `/projects/${id}${buildProjectsQuery(options)}`
+  );
 }
 
 /** Creates a new project. Auth required. */

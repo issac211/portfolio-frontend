@@ -6,6 +6,7 @@ import {
   ArrowDownIcon,
   DashboardIcon,
   ExternalLinkIcon,
+  EyeOffIcon,
   LogoutIcon,
   PencilIcon,
   PlusIcon,
@@ -195,7 +196,17 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
                           }
                         >
                           <PencilIcon className="h-3.5 w-3.5 shrink-0 text-gray-400 opacity-60 group-hover:opacity-100 group-hover:text-blue-400 transition-all" />
-                          <span className="truncate">{project.title}</span>
+                          <span className="min-w-0 flex-1 truncate">
+                            {project.title}
+                          </span>
+                          {!project.is_visible && (
+                            <span
+                              title="Hidden from public portfolio"
+                              className="shrink-0 text-gray-500"
+                            >
+                              <EyeOffIcon className="h-3.5 w-3.5" />
+                            </span>
+                          )}
                         </NavLink>
                       ))}
                   </div>

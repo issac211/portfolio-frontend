@@ -32,5 +32,8 @@ export const TOKEN_KEY = "portfolio_auth_token";
 export const QUERY_KEYS = {
   profile: ["profile"] as const,
   projects: ["projects"] as const,
-  project: (id: number) => ["projects", id] as const,
+  projectsList: (visibleOnly: boolean) =>
+    ["projects", "list", { visibleOnly }] as const,
+  project: (id: number, visibleOnly = false) =>
+    ["projects", "detail", id, { visibleOnly }] as const,
 } as const;

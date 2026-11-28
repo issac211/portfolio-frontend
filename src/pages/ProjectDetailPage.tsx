@@ -31,7 +31,7 @@ export function ProjectDetailPage() {
     data: project,
     isLoading,
     error: queryError,
-  } = useProject(isInvalidId ? null : projectId);
+  } = useProject(isInvalidId ? null : projectId, { visibleOnly: true });
 
   const errorMessage = isInvalidId
     ? "Invalid project identifier."

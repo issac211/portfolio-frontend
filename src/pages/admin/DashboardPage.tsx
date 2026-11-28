@@ -1,7 +1,11 @@
 import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmDeleteModal } from "../../components/admin/ConfirmDeleteModal";
-import { useProjects, useDeleteProjectMutation } from "../../hooks/useProjects";
+import {
+  useProjects,
+  useDeleteProjectMutation,
+  useUpdateProjectMutation,
+} from "../../hooks/useProjects";
 import { useProfile } from "../../hooks/useProfile";
 import { useSEO } from "../../hooks/useSEO";
 import { useToast } from "../../context/ToastContext";
@@ -17,6 +21,8 @@ import {
   UserIcon,
   PlusIcon,
   ExternalLinkIcon,
+  EyeIcon,
+  EyeOffIcon,
   PencilIcon,
   TrashIcon,
   ImageIcon,
@@ -24,6 +30,7 @@ import {
 } from "../../components/ui/icons";
 import { StatusDot } from "../../components/ui/StatusBadge";
 import type { ApiError } from "../../types/api";
+import type { ProjectResponse } from "../../types/project";
 import { getStatusConfig } from "../../utils/status";
 
 /**
@@ -54,13 +61,20 @@ export function DashboardPage() {
   } = useProfile();
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
   const [projectToDelete, setProjectToDelete] = useState<{
     id: number;
     title: string;
   } | null>(null);
   const deleteProjectMutation = useDeleteProjectMutation();
+  const updateProjectMutation = useUpdateProjectMutation();
 
   const statusConfig = getStatusConfig(profile?.status_indicator ?? null);
+
+  const visibleCount = useMemo(
+    () => projects.filter((p) => p.is_visible).length,
+    [projects]
+  );
 
   // Compute total unique tags utilized across all projects
   const uniqueTagCount = useMemo(() => {
@@ -78,6 +92,32 @@ export function DashboardPage() {
   const fullName = profile
     ? `${profile.first_name} ${profile.last_name}`.trim()
     : "";
+
+  async function handleToggleVisibility(project: ProjectResponse) {
+    if (togglingId === project.id) return;
+
+    const nextVisible = !project.is_visible;
+    setTogglingId(project.id);
+
+    try {
+      await updateProjectMutation.mutateAsync({
+        id: project.id,
+        data: { is_visible: nextVisible },
+      });
+      addToast({
+        message: `"${project.title}" is now ${nextVisible ? "visible" : "hidden"}.`,
+        variant: "success",
+      });
+    } catch (err) {
+      const apiErr = err as ApiError;
+      addToast({
+        message: apiErr.message || "Failed to update project visibility.",
+        variant: "error",
+      });
+    } finally {
+      setTogglingId(null);
+    }
+  }
 
   async function handleConfirmDelete() {
     if (!projectToDelete) return;
@@ -154,6 +194,11 @@ export function DashboardPage() {
               <p className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
                 {isProjectsLoading ? "—" : projects.length}
               </p>
+              {!isProjectsLoading && (
+                <p className="mt-0.5 text-xs text-gray-500">
+                  {visibleCount} visible · {projects.length - visibleCount} hidden
+                </p>
+              )}
             </div>
           </CardBody>
         </Card>
@@ -351,6 +396,9 @@ export function DashboardPage() {
                   <th scope="col" className="px-5 py-3 text-center">
                     Order
                   </th>
+                  <th scope="col" className="px-5 py-3 text-center">
+                    Visibility
+                  </th>
                   <th scope="col" className="px-5 py-3 text-right">
                     Actions
                   </th>
@@ -362,6 +410,7 @@ export function DashboardPage() {
                     ? getImageUrl(project.image_url)
                     : null;
                   const isDeleting = deletingId === project.id;
+                  const isToggling = togglingId === project.id;
 
                   return (
                     <tr
@@ -422,6 +471,46 @@ export function DashboardPage() {
                         </span>
                       </td>
 
+                      {/* Visibility Toggle */}
+                      <td className="px-5 py-4 text-center">
+                        <button
+                          type="button"
+                          disabled={isToggling}
+                          aria-pressed={project.is_visible}
+                          aria-label={
+                            project.is_visible
+                              ? `Hide "${project.title}" from public portfolio`
+                              : `Show "${project.title}" on public portfolio`
+                          }
+                          title={
+                            project.is_visible
+                              ? "Visible on public portfolio — click to hide"
+                              : "Hidden from public portfolio — click to show"
+                          }
+                          onClick={() => handleToggleVisibility(project)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
+                            project.is_visible
+                              ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20 hover:bg-emerald-100"
+                              : "bg-gray-100 text-gray-600 ring-gray-500/20 hover:bg-gray-200"
+                          }`}
+                        >
+                          {isToggling ? (
+                            <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                          ) : project.is_visible ? (
+                            <EyeIcon className="h-3.5 w-3.5" />
+                          ) : (
+                            <EyeOffIcon className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {isToggling
+                              ? "Updating…"
+                              : project.is_visible
+                                ? "Visible"
+                                : "Hidden"}
+                          </span>
+                        </button>
+                      </td>
+
                       {/* Actions: View, Edit, Delete */}
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex items-center gap-2">
@@ -430,7 +519,11 @@ export function DashboardPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
-                            title="View public project page"
+                            title={
+                              project.is_visible
+                                ? "View public project page"
+                                : "Project is hidden from public view"
+                            }
                           >
                             <ExternalLinkIcon className="h-4 w-4" />
                             <span className="sr-only">View</span>

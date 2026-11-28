@@ -6,6 +6,8 @@ export { CodeIcon } from "./CodeIcon";
 export { DashboardIcon } from "./DashboardIcon";
 export { ExclamationCircleIcon } from "./ExclamationCircleIcon";
 export { ExternalLinkIcon } from "./ExternalLinkIcon";
+export { EyeIcon } from "./EyeIcon";
+export { EyeOffIcon } from "./EyeOffIcon";
 export { GithubIcon } from "./GithubIcon";
 export { ImageIcon } from "./ImageIcon";
 export { InboxIcon } from "./InboxIcon";

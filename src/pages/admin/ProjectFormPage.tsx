@@ -12,6 +12,8 @@ import { Button } from "../../components/ui/Button";
 import { Card, CardBody, CardHeader } from "../../components/ui/Card";
 import {
   ExternalLinkIcon,
+  EyeIcon,
+  EyeOffIcon,
   ImageIcon,
   TrashIcon,
 } from "../../components/ui/icons";
@@ -73,6 +75,7 @@ function ProjectFormContent() {
   const [liveUrl, setLiveUrl] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [displayOrder, setDisplayOrder] = useState("");
+  const [isVisible, setIsVisible] = useState(true);
 
   // Media state
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
@@ -126,6 +129,7 @@ function ProjectFormContent() {
           ? String(project.display_order)
           : "",
       );
+      setIsVisible(project.is_visible ?? true);
       setExistingImageUrl(project.image_url || null);
     }
   }, [project]);
@@ -261,6 +265,7 @@ function ProjectFormContent() {
       tags: tagChips.length > 0 ? tagChips : null,
       display_order:
         parsedOrder !== null && !Number.isNaN(parsedOrder) ? parsedOrder : null,
+      is_visible: isVisible,
     };
 
     try {
@@ -565,8 +570,8 @@ function ProjectFormContent() {
                     />
                   </div>
 
-                  {/* Display Order */}
-                  <div className="max-w-xs">
+                  {/* Display Order & Public Visibility */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
                     <Input
                       type="number"
                       label="Display Order"
@@ -575,6 +580,47 @@ function ProjectFormContent() {
                       placeholder="e.g., 1, 2, 3..."
                       helperText="Lower numbers appear first in the portfolio grid."
                     />
+
+                    <div className="space-y-1.5">
+                      <span className="block text-sm font-medium text-gray-700">
+                        Public Visibility
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isVisible}
+                        onClick={() => setIsVisible((prev) => !prev)}
+                        className={`flex w-full items-center justify-between rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${
+                          isVisible
+                            ? "border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-50"
+                            : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          {isVisible ? (
+                            <EyeIcon className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <EyeOffIcon className="h-4 w-4 text-gray-500" />
+                          )}
+                          <span>{isVisible ? "Visible" : "Hidden"}</span>
+                        </span>
+                        <span
+                          className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${
+                            isVisible ? "bg-emerald-600" : "bg-gray-300"
+                          }`}
+                          aria-hidden="true"
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 translate-y-0.5 rounded-full bg-white shadow-xs transition-transform ${
+                              isVisible ? "translate-x-4.5" : "translate-x-0.5"
+                            }`}
+                          />
+                        </span>
+                      </button>
+                      <p className="text-xs text-gray-500">
+                        Hidden projects remain accessible in admin only.
+                      </p>
+                    </div>
                   </div>
                 </CardBody>
               </Card>

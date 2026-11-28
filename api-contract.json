@@ -2,34 +2,24 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Portfolio API",
-    "version": "1.2.0"
+    "version": "1.2.1"
   },
   "paths": {
-    "/api/v1/health": {
+    "/api/v1/live": {
       "get": {
         "tags": [
           "Health"
         ],
-        "summary": "Service and Database Health Check Probe",
-        "description": "Verifies API service responsiveness and database reachability.\n\nReturns:\n    HTTP 200 with status='healthy' if database is accessible.\n    HTTP 503 with status='unhealthy' if database probe fails.",
-        "operationId": "check_health_api_v1_health_get",
+        "summary": "Liveness Check Probe",
+        "description": "Verifies that the application process is alive and responding.",
+        "operationId": "check_liveness_api_v1_live_get",
         "responses": {
           "200": {
-            "description": "System is operational and database connectivity is verified",
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Database connectivity failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
+                  "$ref": "#/components/schemas/LivenessResponse"
                 }
               }
             }
@@ -37,21 +27,21 @@
         }
       }
     },
-    "/health": {
+    "/api/v1/ready": {
       "get": {
         "tags": [
           "Health"
         ],
-        "summary": "Service and Database Health Check Probe",
-        "description": "Verifies API service responsiveness and database reachability.\n\nReturns:\n    HTTP 200 with status='healthy' if database is accessible.\n    HTTP 503 with status='unhealthy' if database probe fails.",
-        "operationId": "check_health_health_get",
+        "summary": "Readiness Check Probe",
+        "description": "Verifies application readiness and critical dependency connectivity.\n\nReturns:\n    HTTP 200 with status='ready' if database is accessible.\n    HTTP 503 with status='not_ready' if database probe fails.",
+        "operationId": "check_readiness_api_v1_ready_get",
         "responses": {
           "200": {
-            "description": "System is operational and database connectivity is verified",
+            "description": "Application is ready and database connectivity is verified",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
+                  "$ref": "#/components/schemas/ReadinessResponse"
                 }
               }
             }
@@ -61,7 +51,61 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/live": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness Check Probe",
+        "description": "Verifies that the application process is alive and responding.",
+        "operationId": "check_liveness_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness Check Probe",
+        "description": "Verifies application readiness and critical dependency connectivity.\n\nReturns:\n    HTTP 200 with status='ready' if database is accessible.\n    HTTP 503 with status='not_ready' if database probe fails.",
+        "operationId": "check_readiness_ready_get",
+        "responses": {
+          "200": {
+            "description": "Application is ready and database connectivity is verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database connectivity failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
                 }
               }
             }
@@ -76,17 +120,41 @@
         ],
         "summary": "Get All Projects",
         "operationId": "get_all_projects_api_v1_projects__get",
+        "parameters": [
+          {
+            "name": "visible_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filter results to only visible projects (for public viewing).",
+              "default": false,
+              "title": "Visible Only"
+            },
+            "description": "Filter results to only visible projects (for public viewing)."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ProjectResponse"
                   },
-                  "type": "array",
                   "title": "Response Get All Projects Api V1 Projects  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -99,15 +167,20 @@
         ],
         "summary": "Create Project",
         "operationId": "create_project_api_v1_projects__post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProjectCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -130,12 +203,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/projects/{project_id}": {
@@ -154,6 +222,18 @@
               "type": "integer",
               "title": "Project Id"
             }
+          },
+          {
+            "name": "visible_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only return the project if it is marked as visible.",
+              "default": false,
+              "title": "Visible Only"
+            },
+            "description": "Only return the project if it is marked as visible."
           }
         ],
         "responses": {
@@ -676,27 +756,21 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "HealthResponse": {
+      "LivenessResponse": {
         "properties": {
           "status": {
             "type": "string",
             "title": "Status"
-          },
-          "database": {
-            "type": "string",
-            "title": "Database"
           }
         },
         "type": "object",
         "required": [
-          "status",
-          "database"
+          "status"
         ],
-        "title": "HealthResponse",
-        "description": "Schema representing service health and database probe status.",
+        "title": "LivenessResponse",
+        "description": "Schema representing process liveness status.",
         "example": {
-          "database": "connected",
-          "status": "healthy"
+          "status": "alive"
         }
       },
       "PersonalInfoCreate": {
@@ -1216,6 +1290,11 @@
               }
             ],
             "title": "Display Order"
+          },
+          "is_visible": {
+            "type": "boolean",
+            "title": "Is Visible",
+            "default": true
           }
         },
         "type": "object",
@@ -1304,6 +1383,11 @@
               }
             ],
             "title": "Display Order"
+          },
+          "is_visible": {
+            "type": "boolean",
+            "title": "Is Visible",
+            "default": true
           },
           "id": {
             "type": "integer",
@@ -1421,10 +1505,44 @@
               }
             ],
             "title": "Display Order"
+          },
+          "is_visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Visible"
           }
         },
         "type": "object",
         "title": "ProjectUpdate"
+      },
+      "ReadinessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "ReadinessResponse",
+        "description": "Schema representing application readiness and dependency health.",
+        "example": {
+          "database": "connected",
+          "status": "ready"
+        }
       },
       "Token": {
         "properties": {
